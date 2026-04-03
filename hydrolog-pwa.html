@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HydroLog">
+<meta name="theme-color" content="#0d0f0e">
+<title>HydroLog</title>
+<style>
+:root{
+  --bg:#0d0f0e;--bg2:#111412;--bg3:#161916;
+  --border:#1a1d1b;--border2:#222524;
+  --green:#5ce08a;--blue:#3ab8e0;--red:#e05c3a;
+  --yellow:#e0b83a;--purple:#b87ce0;--teal:#3ae0cc;
+  --dim:#3a3d3a;--dimmer:#252926;--muted:#666;--text:#d4d4d0;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text);font-family:'Courier New','Lucida Console',monospace;height:100%;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;min-height:100vh;min-height:-webkit-fill-available;padding-top:var(--safe-top)}
+
+/* HEADER */
+.header{padding:14px 18px 0;flex-shrink:0}
+.header-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.brand{font-size:20px;font-weight:700;letter-spacing:4px}
+.brand span{color:var(--green)}
+.header-right{display:flex;align-items:center;gap:8px}
+
+/* BECKEN SWITCHER */
+.becken-bar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:10px}
+.becken-bar::-webkit-scrollbar{display:none}
+.becken-chip{background:var(--bg2);border:1px solid var(--border2);color:var(--muted);padding:5px 12px;font-family:inherit;font-size:11px;letter-spacing:1px;border-radius:20px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.becken-chip.active{border-color:var(--green);color:var(--green);background:#0e1a12}
+.becken-chip.add-btn{border-style:dashed;color:var(--dimmer)}
+
+/* ALERTS */
+.alert-strip{padding:0 18px 8px;flex-shrink:0}
+.alert{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:5px;font-size:11px;margin-bottom:5px;letter-spacing:.5px}
+.alert-red{background:#1a0d0a;border:1px solid #4a2015;color:#e08070}
+.alert-yellow{background:#1a160a;border:1px solid #4a3a15;color:#e0c070}
+.alert-blue{background:#0a1520;border:1px solid #154a3a;color:#70b0e0}
+.alert-icon{flex-shrink:0;font-size:13px}
+
+/* NAV */
+.nav{display:flex;gap:0;padding:0 18px 10px;flex-shrink:0;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav-btn{background:transparent;border:1px solid var(--dimmer);color:var(--muted);padding:7px 13px;font-family:inherit;font-size:11px;letter-spacing:1px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.nav-btn:first-child{border-radius:4px 0 0 4px}
+.nav-btn:last-child{border-radius:0 4px 4px 0}
+.nav-btn+.nav-btn{border-left:none}
+.nav-btn.active{border-color:var(--green);color:var(--green);background:#0e1a12}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 18px;padding-bottom:calc(var(--safe-bot)+24px)}
+.view{display:none}
+.view.active{display:block}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:16px;margin-bottom:10px}
+.card-title{font-size:9px;letter-spacing:3px;color:var(--green);text-transform:uppercase;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.card-title span{color:var(--dimmer);font-weight:400;letter-spacing:1px;font-size:9px}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:10px 12px}
+.kpi-lbl{font-size:9px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-bottom:4px}
+.kpi-val{font-size:20px;font-weight:700;line-height:1}
+.kpi-sub{font-size:9px;color:var(--dimmer);margin-top:4px;letter-spacing:1px}
+
+/* ACTIVITY FEED */
+.feed-item{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--bg3);font-size:12px}
+.feed-item:last-child{border:none}
+.feed-icon{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:1px}
+.feed-main{flex:1;line-height:1.5}
+.feed-time{font-size:10px;color:var(--dimmer);letter-spacing:1px;flex-shrink:0;margin-top:2px}
+
+/* STATUS ROW */
+.status-row{display:flex;gap:8px;margin-bottom:10px}
+.status-item{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:5px;padding:8px 10px;text-align:center}
+.status-val{font-size:11px;font-weight:700;font-family:monospace}
+.status-lbl{font-size:8px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-top:3px}
+
+/* CHARTS */
+.chart-wrap{width:100%;overflow:hidden}
+svg.chart{width:100%;display:block}
+.chart-tooltip{position:fixed;background:#0e100f;border:1px solid var(--dimmer);padding:6px 10px;font-size:11px;font-family:monospace;pointer-events:none;z-index:100;display:none;border-radius:3px}
+
+/* INSIGHT */
+.insight{background:var(--bg2);border:1px solid #251a1a;border-radius:6px;padding:12px 14px;font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:10px;display:flex;gap:8px}
+
+/* LOG TABLE */
+.log-table{width:100%;border-collapse:collapse;font-size:12px}
+.log-table th{text-align:left;font-size:8px;letter-spacing:2px;color:var(--dimmer);text-transform:uppercase;padding:0 6px 8px 0;border-bottom:1px solid var(--border)}
+.log-table td{padding:8px 6px 8px 0;border-bottom:1px solid #101210;vertical-align:middle}
+.val-cell{font-weight:700;font-family:monospace;font-size:13px}
+.muted-cell{color:var(--dim);font-size:11px}
+
+/* FORMS */
+.form-section{margin-bottom:16px}
+.form-section-lbl{font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.form-row{display:flex;gap:10px}
+.field{display:flex;flex-direction:column;flex:1}
+.field label{font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:5px}
+.field input,.field select,.field textarea{background:#0a0c0b;border:1px solid var(--border2);color:var(--text);padding:11px 10px;font-size:16px;font-family:inherit;border-radius:4px;outline:none;width:100%;-webkit-appearance:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--green)}
+.field textarea{font-size:14px;min-height:70px;resize:vertical}
+.field input[type=number]{-moz-appearance:textfield}
+.field input[type=number]::-webkit-inner-spin-button,.field input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23666'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:30px}
+
+/* TYPE TOGGLES */
+.type-toggle{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.type-btn{flex:1;min-width:80px;padding:11px 8px;cursor:pointer;background:var(--bg);border:2px solid var(--dimmer);border-radius:6px;font-family:inherit;color:var(--dim);font-size:11px;font-weight:700;letter-spacing:1px;text-align:center;transition:border-color .15s,color .15s,background .15s}
+.type-btn .icon{font-size:18px;display:block;margin-bottom:4px}
+.type-btn.sel-measure{border-color:var(--green);color:var(--green);background:#0e1a12}
+.type-btn.sel-change{border-color:var(--blue);color:var(--blue);background:#0e1520}
+.type-btn.sel-topoff{border-color:#5c9ee0;color:#5c9ee0;background:#0e1220}
+.type-btn.sel-nutrient{border-color:var(--yellow);color:var(--yellow);background:#1a160a}
+.type-btn.sel-ph{border-color:var(--purple);color:var(--purple);background:#140e1a}
+.type-btn.sel-diary{border-color:var(--teal);color:var(--teal);background:#0a1a18}
+
+/* PRODUCT LIST */
+.product-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.product-chip{padding:5px 10px;background:var(--bg);border:1px solid var(--border2);color:var(--muted);font-size:11px;font-family:inherit;border-radius:4px;cursor:pointer;letter-spacing:.5px}
+.product-chip.sel{border-color:var(--yellow);color:var(--yellow);background:#1a160a}
+
+/* PHASE CHIPS */
+.phase-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.phase-chip{padding:6px 12px;background:var(--bg);border:1px solid var(--border2);color:var(--muted);font-size:11px;font-family:inherit;border-radius:20px;cursor:pointer;letter-spacing:.5px}
+.phase-chip.sel{border-color:var(--teal);color:var(--teal);background:#0a1a18}
+
+/* BUTTONS */
+.btn{background:var(--green);color:#0a0c0b;border:none;padding:13px 24px;cursor:pointer;font-family:inherit;font-weight:700;letter-spacing:2px;font-size:13px;border-radius:4px;text-transform:uppercase;width:100%;margin-top:12px;-webkit-appearance:none}
+.btn-outline{background:transparent;color:var(--green);border:1px solid var(--green);padding:7px 14px;cursor:pointer;font-family:inherit;font-size:11px;letter-spacing:1px;border-radius:3px}
+.btn-danger{background:transparent;color:var(--red);border:1px solid var(--red);padding:7px 14px;cursor:pointer;font-family:inherit;font-size:11px;letter-spacing:1px;border-radius:3px}
+.btn-yellow{background:var(--yellow);color:#0a0c0b}
+.btn-blue{background:var(--blue);color:#0a0c0b}
+.btn-purple{background:var(--purple);color:#0a0c0b}
+.btn-teal{background:var(--teal);color:#0a0c0b}
+
+/* DEL */
+.del-btn{background:none;border:none;color:var(--dimmer);font-size:14px;cursor:pointer;padding:4px}
+.del-y{background:none;border:none;cursor:pointer;color:var(--green);font-size:12px;margin-right:4px;font-family:inherit}
+.del-n{background:none;border:none;cursor:pointer;color:var(--red);font-size:12px;font-family:inherit}
+
+/* FLASH */
+.flash{position:fixed;bottom:calc(var(--safe-bot)+24px);left:50%;transform:translateX(-50%);background:var(--green);color:#0a0c0b;font-weight:700;font-size:12px;letter-spacing:2px;padding:10px 24px;border-radius:20px;z-index:999;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.flash.show{opacity:1}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:none;align-items:flex-end}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:12px 12px 0 0;width:100%;max-height:85vh;overflow-y:auto;padding:20px 18px;padding-bottom:calc(var(--safe-bot)+20px)}
+.modal-title{font-size:11px;letter-spacing:3px;color:var(--green);text-transform:uppercase;margin-bottom:16px}
+.modal-close{position:absolute;right:18px;top:20px;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer}
+
+/* SETTINGS */
+.setting-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
+.setting-lbl{font-size:12px;color:var(--text)}
+.setting-sub{font-size:10px;color:var(--dim);margin-top:2px;letter-spacing:.5px}
+.setting-val{color:var(--green);font-size:12px;font-family:monospace}
+
+/* INFO BOX */
+.info-box{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:10px 14px;font-size:11px;color:var(--dim);line-height:1.6;margin-bottom:12px}
+
+/* INSTALL BANNER */
+.install-banner{background:#0e1a12;border:1px solid var(--green);border-radius:6px;padding:12px 16px;margin-bottom:10px;font-size:12px;color:var(--muted);line-height:1.6;display:none}
+.install-banner b{color:var(--green)}
+
+/* FOOTER */
+.footer{display:flex;gap:14px;font-size:9px;color:var(--dimmer);letter-spacing:1px;padding:10px 18px;border-top:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.footer span b{color:var(--green)}
+
+/* NUTRIENT HISTORY */
+.nut-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bg3);font-size:12px}
+.nut-badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;background:#1a160a;color:var(--yellow);letter-spacing:1px;flex-shrink:0}
+
+/* DIARY */
+.diary-item{padding:10px 0;border-bottom:1px solid var(--bg3)}
+.diary-header{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.diary-icon{font-size:16px}
+.diary-meta{font-size:10px;color:var(--dim);letter-spacing:1px}
+.diary-text{font-size:12px;color:var(--text);line-height:1.5;padding-left:24px}
+
+/* BECKEN SETTINGS FORM */
+.range-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.range-sep{color:var(--dim);font-size:12px;flex-shrink:0;padding-top:20px}
+
+/* EMPTY STATE */
+.empty{color:var(--dim);font-size:12px;text-align:center;padding:30px 0;letter-spacing:1px}
+
+/* HEADER BADGE */
+.badge{background:var(--red);color:#fff;font-size:9px;font-weight:700;width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="brand">HYDRO<span>LOG</span></div>
+    <div class="header-right">
+      <span id="alert-badge" class="badge" style="display:none">0</span>
+      <button class="btn-outline" style="padding:5px 10px;font-size:10px" onclick="openSettings()">⚙</button>
+    </div>
+  </div>
+  <div class="becken-bar" id="becken-bar"></div>
+</div>
+
+<!-- ALERTS -->
+<div class="alert-strip" id="alert-strip"></div>
+
+<!-- NAV -->
+<div class="nav">
+  <button class="nav-btn active" onclick="switchView('dashboard')">🏠 Status</button>
+  <button class="nav-btn" onclick="switchView('add')">⊕ Eintrag</button>
+  <button class="nav-btn" onclick="switchView('nutrients')">💊 Nährstoffe</button>
+  <button class="nav-btn" onclick="switchView('diary')">📖 Tagebuch</button>
+  <button class="nav-btn" onclick="switchView('log')">📋 Log</button>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <div class="install-banner" id="install-banner">
+    📲 <b>Als App installieren:</b> Safari → Teilen-Icon → „Zum Home-Bildschirm"
+  </div>
+
+  <!-- ═══════════════ DASHBOARD ═══════════════ -->
+  <div class="view active" id="view-dashboard">
+
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-lbl">pH</div>
+        <div class="kpi-val" id="d-ph">—</div>
+        <div class="kpi-sub" id="d-ph-sub"></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">EC µS</div>
+        <div class="kpi-val" id="d-ec">—</div>
+        <div class="kpi-sub" id="d-ec-sub"></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Temp °C</div>
+        <div class="kpi-val" id="d-tp">—</div>
+        <div class="kpi-sub" id="d-tp-sub"></div>
+      </div>
+    </div>
+
+    <!-- Status strip -->
+    <div class="status-row">
+      <div class="status-item">
+        <div class="status-val" id="d-since-meas" style="color:var(--dim)">—</div>
+        <div class="status-lbl">Letzte Messung</div>
+      </div>
+      <div class="status-item">
+        <div class="status-val" id="d-since-change" style="color:var(--dim)">—</div>
+        <div class="status-lbl">Letzter Wechsel</div>
+      </div>
+      <div class="status-item">
+        <div class="status-val" id="d-since-nut" style="color:var(--dim)">—</div>
+        <div class="status-lbl">Letzte Düngung</div>
+      </div>
+    </div>
+
+    <!-- Charts compact -->
+    <div class="card">
+      <div class="card-title">pH <span id="dash-ph-range"></span></div>
+      <div class="chart-wrap" id="dash-chart-ph"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">EC µS/cm <span id="dash-ec-range"></span></div>
+      <div class="chart-wrap" id="dash-chart-ec"></div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="card">
+      <div class="card-title">Letzte Aktivität</div>
+      <div id="feed"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ ADD ENTRY ═══════════════ -->
+  <div class="view" id="view-add">
+    <div class="card">
+      <div class="card-title">Neuer Eintrag</div>
+
+      <!-- Type selector -->
+      <div class="type-toggle">
+        <button class="type-btn sel-measure" id="tb-measure" onclick="setEntryType('measure')">
+          <span class="icon">📏</span>Messen
+        </button>
+        <button class="type-btn" id="tb-change" onclick="setEntryType('change')">
+          <span class="icon">🔄</span>Wechsel
+        </button>
+        <button class="type-btn" id="tb-topoff" onclick="setEntryType('topoff')">
+          <span class="icon">💧</span>Nachfüllen
+        </button>
+        <button class="type-btn" id="tb-ph" onclick="setEntryType('ph')">
+          <span class="icon">⚗️</span>pH-Korr.
+        </button>
+      </div>
+
+      <!-- MEASURE FORM -->
+      <div id="form-measure">
+        <div class="form-row" style="gap:8px">
+          <div class="field"><label>pH</label><input type="number" id="f-ph" step="0.01" min="0" max="14" placeholder="6.20" inputmode="decimal"></div>
+          <div class="field"><label>EC µS/cm</label><input type="number" id="f-ec" step="1" min="0" max="5000" placeholder="1280" inputmode="numeric"></div>
+          <div class="field"><label>Temp °C</label><input type="number" id="f-tp" step="0.1" min="0" max="40" placeholder="20.0" inputmode="decimal"></div>
+        </div>
+        <div class="field" style="margin-top:10px"><label>Notiz</label><input type="text" id="f-note" placeholder="optional"></div>
+        <button class="btn" onclick="addEntry()">Messung eintragen</button>
+      </div>
+
+      <!-- WATER FORM -->
+      <div id="form-water" style="display:none">
+        <div class="info-box" id="water-info-box"></div>
+        <div class="form-row">
+          <div class="field"><label>Menge Liter</label><input type="number" id="w-liters" step="0.5" min="0" placeholder="z.B. 20" inputmode="decimal"></div>
+          <div class="field"><label>Notiz</label><input type="text" id="w-note" placeholder="optional"></div>
+        </div>
+        <button class="btn btn-blue" id="w-btn" onclick="addEntry()">Eintragen</button>
+      </div>
+
+      <!-- PH CORRECTION FORM -->
+      <div id="form-ph" style="display:none">
+        <div class="form-section">
+          <div class="form-section-lbl">Korrekturmittel</div>
+          <div class="type-toggle">
+            <button class="type-btn sel-ph" id="phc-up" onclick="selectPhCorr('up')">
+              <span class="icon">⬆️</span>pH-Up
+            </button>
+            <button class="type-btn" id="phc-down" onclick="selectPhCorr('down')">
+              <span class="icon">⬇️</span>pH-Down
+            </button>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>Menge ml</label><input type="number" id="ph-ml" step="0.1" min="0" placeholder="z.B. 2.5" inputmode="decimal"></div>
+          <div class="field"><label>pH vorher</label><input type="number" id="ph-before" step="0.01" placeholder="z.B. 4.9" inputmode="decimal"></div>
+          <div class="field"><label>pH nachher</label><input type="number" id="ph-after" step="0.01" placeholder="z.B. 6.1" inputmode="decimal"></div>
+        </div>
+        <div class="field" style="margin-top:10px"><label>Notiz</label><input type="text" id="ph-note" placeholder="optional"></div>
+        <button class="btn btn-purple" onclick="addEntry()">pH-Korrektur eintragen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ NUTRIENTS ═══════════════ -->
+  <div class="view" id="view-nutrients">
+    <div class="card">
+      <div class="card-title">Nährstoff / Dünger hinzufügen</div>
+
+      <!-- Saved products -->
+      <div class="form-section">
+        <div class="form-section-lbl">Produkt <span style="color:var(--dimmer)">(gespeicherte)</span></div>
+        <div class="product-list" id="product-chips"></div>
+        <div class="form-row" style="gap:8px">
+          <div class="field" style="flex:2"><label>Produktname</label><input type="text" id="n-product" placeholder="z.B. GHE FloraGrow"></div>
+          <div class="field" style="flex:1"><label>Kategorie</label>
+            <select id="n-cat">
+              <option value="A">Nährstoff A</option>
+              <option value="B">Nährstoff B</option>
+              <option value="CalMag">CalMag</option>
+              <option value="Bloom">Bloom</option>
+              <option value="Root">Wurzel</option>
+              <option value="Other">Sonstige</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-outline" style="margin-top:8px;width:100%" onclick="saveProduct()">+ Produkt speichern</button>
+      </div>
+
+      <!-- Dosage -->
+      <div class="form-section">
+        <div class="form-section-lbl">Dosierung</div>
+        <div class="form-row" style="gap:8px">
+          <div class="field"><label>Menge</label><input type="number" id="n-amount" step="0.1" min="0" placeholder="z.B. 10" inputmode="decimal"></div>
+          <div class="field"><label>Einheit</label>
+            <select id="n-unit"><option value="ml">ml</option><option value="g">g</option><option value="L">L</option></select>
+          </div>
+          <div class="field" style="flex:2"><label>Notiz</label><input type="text" id="n-note" placeholder="optional"></div>
+        </div>
+      </div>
+
+      <button class="btn btn-yellow" onclick="addNutrient()">💊 Düngung eintragen</button>
+    </div>
+
+    <!-- History -->
+    <div class="card">
+      <div class="card-title">Düngungsprotokoll <span id="nut-count"></span></div>
+      <div id="nut-history"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ DIARY ═══════════════ -->
+  <div class="view" id="view-diary">
+    <div class="card">
+      <div class="card-title">Tagebuch Eintrag</div>
+
+      <!-- Phase selector -->
+      <div class="form-section">
+        <div class="form-section-lbl">Wachstumsphase / Ereignistyp</div>
+        <div class="phase-list" id="phase-chips">
+          <button class="phase-chip sel" onclick="selectPhase(this,'🌱 Pflanzung')">🌱 Pflanzung</button>
+          <button class="phase-chip" onclick="selectPhase(this,'🌿 Wachstum')">🌿 Wachstum</button>
+          <button class="phase-chip" onclick="selectPhase(this,'✂️ Beschneiden')">✂️ Beschneiden</button>
+          <button class="phase-chip" onclick="selectPhase(this,'🔍 Beobachtung')">🔍 Beobachtung</button>
+          <button class="phase-chip" onclick="selectPhase(this,'⚠️ Problem')">⚠️ Problem</button>
+          <button class="phase-chip" onclick="selectPhase(this,'✅ Ernte')">✅ Ernte</button>
+          <button class="phase-chip" onclick="selectPhase(this,'🔄 Neuer Zyklus')">🔄 Neuer Zyklus</button>
+          <button class="phase-chip" onclick="selectPhase(this,'📝 Notiz')">📝 Notiz</button>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:10px"><label>Eintrag</label>
+        <textarea id="diary-text" placeholder="Beschreibe Beobachtungen, Maßnahmen oder Fortschritte..."></textarea>
+      </div>
+      <button class="btn btn-teal" onclick="addDiary()">📖 Eintragen</button>
+    </div>
+
+    <!-- Diary history -->
+    <div class="card">
+      <div class="card-title">Verlauf <span id="diary-count"></span></div>
+      <div id="diary-history"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ LOG ═══════════════ -->
+  <div class="view" id="view-log">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div class="card-title" style="margin:0">Alle Einträge <span id="log-count" style="color:var(--dimmer)"></span></div>
+        <button class="btn-outline" onclick="exportCSV()">⬇ CSV</button>
+      </div>
+      <div style="overflow-x:auto;max-height:60vh;overflow-y:auto">
+        <table class="log-table">
+          <thead><tr>
+            <th>Datum</th><th>Typ</th><th>pH</th><th>EC</th><th>T°</th><th>Detail</th><th>Notiz</th><th></th>
+          </tr></thead>
+          <tbody id="log-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<!-- FOOTER -->
+<div class="footer" id="footer-targets"></div>
+
+</div><!-- /app -->
+
+<!-- TOOLTIP -->
+<div class="chart-tooltip" id="tooltip"></div>
+
+<!-- FLASH -->
+<div class="flash" id="flash">✓ Gespeichert</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settings-modal" onclick="closeSettings(event)">
+  <div class="modal" style="position:relative">
+    <button class="modal-close" onclick="closeSettingsBtn()">✕</button>
+    <div class="modal-title">⚙ Einstellungen — <span id="settings-becken-name" style="color:var(--text)"></span></div>
+
+    <div class="field" style="margin-bottom:12px"><label>Becken-Name</label>
+      <input type="text" id="s-name" placeholder="z.B. Hauptsystem">
+    </div>
+    <div class="field" style="margin-bottom:12px"><label>Reservoir Volumen (Liter)</label>
+      <input type="number" id="s-vol" step="1" min="1" placeholder="z.B. 30" inputmode="numeric">
+    </div>
+
+    <div class="form-section-lbl" style="margin-bottom:8px">Zielwerte</div>
+    <div class="range-row">
+      <div class="field"><label>pH min</label><input type="number" id="s-ph-lo" step="0.1" placeholder="5.5" inputmode="decimal"></div>
+      <div class="range-sep">–</div>
+      <div class="field"><label>pH max</label><input type="number" id="s-ph-hi" step="0.1" placeholder="7.0" inputmode="decimal"></div>
+    </div>
+    <div class="range-row">
+      <div class="field"><label>EC min µS</label><input type="number" id="s-ec-lo" step="10" placeholder="900" inputmode="numeric"></div>
+      <div class="range-sep">–</div>
+      <div class="field"><label>EC max µS</label><input type="number" id="s-ec-hi" step="10" placeholder="1600" inputmode="numeric"></div>
+    </div>
+    <div class="range-row">
+      <div class="field"><label>Temp min °C</label><input type="number" id="s-tp-lo" step="0.5" placeholder="18" inputmode="decimal"></div>
+      <div class="range-sep">–</div>
+      <div class="field"><label>Temp max °C</label><input type="number" id="s-tp-hi" step="0.5" placeholder="26" inputmode="decimal"></div>
+    </div>
+
+    <div class="form-section-lbl" style="margin:14px 0 8px">Erinnerungen</div>
+    <div class="setting-row">
+      <div><div class="setting-lbl">Messung fällig nach</div><div class="setting-sub">Stunden ohne Messung</div></div>
+      <input type="number" id="s-remind-meas" step="1" min="1" max="72" placeholder="24" inputmode="numeric" style="background:var(--bg);border:1px solid var(--border2);color:var(--text);padding:6px 10px;font-size:14px;font-family:inherit;border-radius:4px;outline:none;width:70px;text-align:center">
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-lbl">Wasserwechsel fällig nach</div><div class="setting-sub">Tagen ohne Wechsel</div></div>
+      <input type="number" id="s-remind-change" step="1" min="1" max="30" placeholder="7" inputmode="numeric" style="background:var(--bg);border:1px solid var(--border2);color:var(--text);padding:6px 10px;font-size:14px;font-family:inherit;border-radius:4px;outline:none;width:70px;text-align:center">
+    </div>
+
+    <button class="btn" style="margin-top:16px" onclick="saveSettings()">Speichern</button>
+
+    <div style="margin-top:14px;display:flex;gap:8px;justify-content:space-between">
+      <button class="btn-outline" onclick="addBecken()" style="flex:1">+ Neues Becken</button>
+      <button class="btn-danger" onclick="deleteBecken()" style="flex:1">Becken löschen</button>
+    </div>
+
+    <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:14px">
+      <div class="form-section-lbl" style="margin-bottom:8px">Daten</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-outline" onclick="exportJSON()" style="flex:1">⬇ Backup JSON</button>
+        <label class="btn-outline" style="flex:1;text-align:center;cursor:pointer">
+          ⬆ Restore<input type="file" accept=".json" onchange="importJSON(event)" style="display:none">
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+// CONSTANTS & DEFAULTS
+// ════════════════════════════════════════════
+const SKEY = "hl-state-v4";
+
+const WATER_KINDS = {
+  change:{label:"Wasserwechsel",icon:"🔄",color:"var(--blue)"},
+  topoff:{label:"Nachfüllen",icon:"💧",color:"#5c9ee0"},
+  ph_up: {label:"pH-Up",icon:"⬆️",color:"var(--purple)"},
+  ph_down:{label:"pH-Down",icon:"⬇️",color:"var(--purple)"},
+};
+
+const DEFAULT_BECKEN = {
+  id:"b1", name:"Hauptsystem", volume:30,
+  ph_lo:5.5, ph_hi:7.0, ec_lo:900, ec_hi:1600, tp_lo:18, tp_hi:26,
+  remind_meas:24, remind_change:7
+};
+
+const HISTORICAL = [
+  ["12.02.26","10:27",20.0,6.15,1195],["13.02.26","10:00",20.3,6.41,1283],
+  ["14.02.26","10:05",19.1,6.45,1197],["15.02.26","15:43",19.9,6.38,1351],
+  ["16.02.26","15:45",19.8,6.34,1316],["17.02.26","10:52",19.7,6.28,1257],
+  ["17.02.26","12:13",20.0,6.13,1243],["18.02.26","13:11",20.1,6.33,1307],
+  ["19.02.26","16:10",19.9,6.28,1331],["21.02.26","09:16",18.8,6.32,1355],
+  ["22.02.26","10:55",19.3,6.16,1305],["23.02.26","12:00",20.2,6.29,1356],
+  ["24.02.26","10:28",20.4,6.11,1267],["25.02.26","10:54",20.8,6.16,1267],
+  ["26.02.26","09:20",20.8,6.10,1321],["27.02.26","10:03",20.3,6.19,1313],
+  ["28.02.26","14:34",21.1,6.21,1339],["01.03.26","12:00",20.5,6.14,1239],
+  ["02.03.26","13:35",20.4,6.10,1333],["03.03.26","10:24",20.0,6.15,1307],
+  ["04.03.26","09:44",20.2,5.98,1275],["06.03.26","13:25",20.8,5.61,1310],
+  ["07.03.26","08:18",19.7,5.60,1199],["08.03.26","09:16",19.6,5.67,1129],
+  ["09.03.26","12:28",20.4,5.48,1337],["10.03.26","09:27",20.1,5.64,1280],
+  ["11.03.26","09:20",20.0,5.48,1270],["13.03.26","21:47",20.6,5.30,1398],
+  ["14.03.26","16:54",20.2,5.27,1331],["15.03.26","13:48",20.1,5.15,1357],
+  ["16.03.26","18:58",20.8,4.92,1327],["17.03.26","20:38",20.8,4.98,1325],
+  ["18.03.26","11:12",20.5,5.63,1285],["19.03.26","11:04",20.4,4.96,1279],
+  ["20.03.26","10:48",19.8,5.17,1228],["21.03.26","11:27",20.4,4.97,1201],
+  ["23.03.26","11:00",19.7,5.51,1201],["24.03.26","10:31",19.7,5.50,1209],
+  ["25.03.26","14:16",20.5,5.95,1171],["26.03.26","10:49",19.4,6.19,1237],
+  ["27.03.26","11:34",19.4,6.10,1199],["28.03.26","12:19",18.7,6.12,1247],
+  ["29.03.26","21:22",20.7,5.81,1234],["30.03.26","22:57",21.2,5.81,1267],
+  ["31.03.26","12:42",19.8,6.05,1199],["01.04.26","13:32",19.5,6.22,1283],
+  ["02.04.26","11:48",19.0,6.22,1304],["02.04.26","12:52",null,6.43,1165],
+  ["02.04.26","14:59",null,6.57,1235],["02.04.26","16:00",null,6.37,1220],
+  ["02.04.26","22:22",null,6.20,1262],["03.04.26","14:14",19.7,6.00,1255],
+];
+
+function parseHistorical(bid) {
+  return HISTORICAL.map(([date,time,temp,ph,ec],i) => {
+    const [d,m,y] = date.split(".");
+    return {id:`imp-${i}`,bid,kind:"measure",ts:new Date(`20${y}-${m}-${d}T${time}:00`).getTime(),
+      label:date.slice(0,5),time,temp:temp??null,ph,ec,note:"",imported:true};
+  });
+}
+
+// ════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════
+let S; // main state
+
+function loadState() {
+  try { S = JSON.parse(localStorage.getItem(SKEY)); } catch(_){}
+  if (!S) {
+    S = {
+      activeBid: "b1",
+      beckens: [DEFAULT_BECKEN],
+      events: {},    // bid -> [{measure|change|topoff|ph_up|ph_down}]
+      nutrients: {}, // bid -> [{...}]
+      diary: {},     // bid -> [{...}]
+      products: [    // global
+        {id:"p1",name:"Nährstoff A",cat:"A",unit:"ml"},
+        {id:"p2",name:"Nährstoff B",cat:"B",unit:"ml"},
+        {id:"p3",name:"CalMag",cat:"CalMag",unit:"ml"},
+        {id:"p4",name:"pH-Up",cat:"pH-Up",unit:"ml"},
+        {id:"p5",name:"pH-Down",cat:"pH-Down",unit:"ml"},
+      ]
+    };
+    // Pre-load historical for b1
+    S.events["b1"] = parseHistorical("b1");
+  } else {
+    // Ensure historical imported
+    const b1events = S.events["b1"] || [];
+    if (!b1events.find(e=>e.imported)) {
+      S.events["b1"] = [...parseHistorical("b1"), ...b1events.filter(e=>!e.imported)];
+    }
+  }
+}
+
+function saveState() { localStorage.setItem(SKEY, JSON.stringify(S)); }
+
+function activeBecken() { return S.beckens.find(b=>b.id===S.activeBid) || S.beckens[0]; }
+function beckenEvents(bid) { return S.events[bid||S.activeBid] || []; }
+function beckenNutrients(bid) { return S.nutrients[bid||S.activeBid] || []; }
+function beckenDiary(bid) { return S.diary[bid||S.activeBid] || []; }
+function measures(bid) { return beckenEvents(bid).filter(e=>e.kind==="measure").sort((a,b)=>a.ts-b.ts); }
+
+// ════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════
+const phOk  = (v,b) => v!=null&&v>=(b||activeBecken()).ph_lo&&v<=(b||activeBecken()).ph_hi;
+const ecOk  = (v,b) => v!=null&&v>=(b||activeBecken()).ec_lo&&v<=(b||activeBecken()).ec_hi;
+const tpOk  = (v,b) => v!=null&&v>=(b||activeBecken()).tp_lo&&v<=(b||activeBecken()).tp_hi;
+const vc    = (v,ok) => v==null?"var(--dim)":ok(v)?"var(--green)":"var(--red)";
+const fmtD  = ts=>new Date(ts).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
+const fmtT  = ts=>new Date(ts).toTimeString().slice(0,5);
+const nowTs = ()=>Date.now();
+const uid   = ()=>`${Date.now()}-${Math.random().toString(36).slice(2,6)}`;
+const last  = arr=>arr.length?arr[arr.length-1]:null;
+const avg   = arr=>arr.length?(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(2):"—";
+
+function agoStr(ts) {
+  if (!ts) return "—";
+  const h = Math.floor((Date.now()-ts)/3600000);
+  if (h < 1) return "< 1h";
+  if (h < 24) return `${h}h`;
+  return `${Math.floor(h/24)}d`;
+}
+
+function showFlash(msg="✓ Gespeichert") {
+  const f = document.getElementById("flash");
+  f.textContent=msg; f.classList.add("show");
+  setTimeout(()=>f.classList.remove("show"),1800);
+}
+
+// ════════════════════════════════════════════
+// ALERTS
+// ════════════════════════════════════════════
+function computeAlerts() {
+  const bk = activeBecken();
+  const ev = beckenEvents();
+  const ms = measures();
+  const alerts = [];
+
+  const lastM = last(ms);
+  if (lastM) {
+    const hSince = (Date.now()-lastM.ts)/3600000;
+    if (hSince > (bk.remind_meas||24)*2)
+      alerts.push({cls:"alert-red",icon:"⚠️",text:`Keine Messung seit <b>${Math.floor(hSince)}h</b> — dringend fällig`});
+    else if (hSince > (bk.remind_meas||24))
+      alerts.push({cls:"alert-yellow",icon:"⏰",text:`Messung fällig (letzte vor <b>${Math.floor(hSince)}h</b>)`});
+
+    if (lastM.ph!=null && !phOk(lastM.ph))
+      alerts.push({cls:"alert-red",icon:"🧪",text:`pH außerhalb Zielbereich: <b style="color:var(--red)">${lastM.ph}</b> (Ziel ${bk.ph_lo}–${bk.ph_hi})`});
+    if (lastM.ec!=null && !ecOk(lastM.ec))
+      alerts.push({cls:"alert-yellow",icon:"⚡",text:`EC außerhalb Zielbereich: <b>${lastM.ec}</b> µS/cm`});
+  } else {
+    alerts.push({cls:"alert-blue",icon:"📏",text:"Noch keine Messung — erste Messung eintragen"});
+  }
+
+  const lastChange = [...ev].reverse().find(e=>e.kind==="change");
+  if (lastChange) {
+    const dSince = (Date.now()-lastChange.ts)/86400000;
+    if (dSince > (bk.remind_change||7))
+      alerts.push({cls:"alert-yellow",icon:"🔄",text:`Wasserwechsel fällig — letzter vor <b>${Math.floor(dSince)} Tagen</b>`});
+  }
+
+  return alerts;
+}
+
+function renderAlerts() {
+  const alerts = computeAlerts();
+  const strip = document.getElementById("alert-strip");
+  strip.innerHTML = alerts.map(a=>
+    `<div class="alert ${a.cls}"><span class="alert-icon">${a.icon}</span><span>${a.text}</span></div>`
+  ).join("");
+  const badge = document.getElementById("alert-badge");
+  const redCount = alerts.filter(a=>a.cls==="alert-red").length;
+  badge.textContent = redCount;
+  badge.style.display = redCount > 0 ? "inline-flex" : "none";
+}
+
+// ════════════════════════════════════════════
+// BECKEN BAR
+// ════════════════════════════════════════════
+function renderBeckenBar() {
+  const bar = document.getElementById("becken-bar");
+  bar.innerHTML = S.beckens.map(b=>
+    `<button class="becken-chip${b.id===S.activeBid?" active":""}" onclick="switchBecken('${b.id}')">${b.name}</button>`
+  ).join("") + `<button class="becken-chip add-btn" onclick="addBecken()">+ Becken</button>`;
+}
+
+function switchBecken(bid) {
+  S.activeBid = bid;
+  saveState();
+  renderAll();
+}
+
+// ════════════════════════════════════════════
+// DASHBOARD
+// ════════════════════════════════════════════
+function renderDashboard() {
+  const bk = activeBecken();
+  const ms = measures();
+  const ev = beckenEvents();
+  const nu = beckenNutrients();
+
+  const phVals = ms.map(e=>e.ph).filter(v=>v!=null);
+  const ecVals = ms.map(e=>e.ec).filter(v=>v!=null);
+  const tpVals = ms.map(e=>e.temp).filter(v=>v!=null);
+  const lph = last(phVals), lec = last(ecVals), ltp = last(tpVals);
+
+  document.getElementById("d-ph").textContent = lph??"-";
+  document.getElementById("d-ph").style.color = vc(lph,v=>phOk(v,bk));
+  document.getElementById("d-ph-sub").textContent = "⌀ "+avg(phVals.slice(-14));
+
+  document.getElementById("d-ec").textContent = lec??"-";
+  document.getElementById("d-ec").style.color = vc(lec,v=>ecOk(v,bk));
+  document.getElementById("d-ec-sub").textContent = "⌀ "+avg(ecVals.slice(-14));
+
+  document.getElementById("d-tp").textContent = ltp?ltp+"°":"-";
+  document.getElementById("d-tp").style.color = vc(ltp,v=>tpOk(v,bk));
+  document.getElementById("d-tp-sub").textContent = "⌀ "+avg(tpVals.slice(-14))+"°";
+
+  const lastM = last(ms);
+  const lastChange = [...ev].reverse().find(e=>e.kind==="change");
+  const lastNut = last([...nu].sort((a,b)=>a.ts-b.ts));
+
+  document.getElementById("d-since-meas").textContent = lastM ? agoStr(lastM.ts) : "—";
+  document.getElementById("d-since-meas").style.color =
+    !lastM||((Date.now()-lastM.ts)/3600000>(bk.remind_meas||24))?"var(--red)":"var(--green)";
+  document.getElementById("d-since-change").textContent = lastChange ? agoStr(lastChange.ts) : "—";
+  document.getElementById("d-since-change").style.color =
+    !lastChange||((Date.now()-lastChange.ts)/86400000>(bk.remind_change||7))?"var(--yellow)":"var(--green)";
+  document.getElementById("d-since-nut").textContent = lastNut ? agoStr(lastNut.ts) : "—";
+  document.getElementById("d-since-nut").style.color = "var(--dim)";
+
+  document.getElementById("dash-ph-range").textContent = `Ziel ${bk.ph_lo}–${bk.ph_hi}`;
+  document.getElementById("dash-ec-range").textContent = `Ziel ${bk.ec_lo}–${bk.ec_hi}`;
+
+  makeSVGChart("dash-chart-ph", ms, "ph", "var(--green)", bk.ph_lo-0.5, bk.ph_hi+0.5, bk.ph_lo, bk.ph_hi, 120);
+  makeSVGChart("dash-chart-ec", ms, "ec", "var(--blue)", bk.ec_lo*0.9, bk.ec_hi*1.1, bk.ec_lo, bk.ec_hi, 100);
+
+  renderFeed();
+  renderFooterTargets();
+}
+
+function renderFeed() {
+  const bk = activeBecken();
+  const evAll = [
+    ...beckenEvents().map(e=>({...e,_type:"event"})),
+    ...beckenNutrients().map(e=>({...e,_type:"nutrient"})),
+    ...beckenDiary().map(e=>({...e,_type:"diary"})),
+  ].sort((a,b)=>b.ts-a.ts).slice(0,8);
+
+  if (!evAll.length) { document.getElementById("feed").innerHTML='<div class="empty">Noch keine Einträge</div>'; return; }
+
+  document.getElementById("feed").innerHTML = evAll.map(e=>{
+    let icon="📏",color="var(--dim)",line1="",line2="";
+    if (e.kind==="measure") {
+      icon="📏"; color="var(--green)";
+      line1=`pH <b style="color:${vc(e.ph,v=>phOk(v,bk))}">${e.ph??"-"}</b>  EC <b style="color:${vc(e.ec,v=>ecOk(v,bk))}">${e.ec??"-"}</b>  T° <b>${e.temp??"-"}</b>`;
+    } else if (e.kind==="change"){icon="🔄";color="var(--blue)";line1=`Wasserwechsel${e.liters?" · "+e.liters+"L":""}`;}
+    else if (e.kind==="topoff"){icon="💧";color="#5c9ee0";line1=`Nachgefüllt${e.liters?" · "+e.liters+"L":""}`;}
+    else if (e.kind==="ph_up"||e.kind==="ph_down"){icon=e.kind==="ph_up"?"⬆️":"⬇️";color="var(--purple)";
+      line1=`pH-${e.kind==="ph_up"?"Up":"Down"} · ${e.ml||"?"}ml`;
+      if(e.before&&e.after)line2=`pH: ${e.before} → ${e.after}`;}
+    else if (e._type==="nutrient"){icon="💊";color="var(--yellow)";line1=`${e.product||"Nährstoff"} · ${e.amount||"?"} ${e.unit||"ml"}`;}
+    else if (e._type==="diary"){icon=e.phase?.split(" ")[0]||"📝";color="var(--teal)";line1=e.phase;line2=e.text?.slice(0,60)+(e.text?.length>60?"…":"");}
+
+    return `<div class="feed-item">
+      <div class="feed-icon" style="background:${color}22;color:${color}">${icon}</div>
+      <div class="feed-main">
+        <div style="color:var(--text)">${line1}</div>
+        ${line2?`<div style="color:var(--dim);font-size:11px">${line2}</div>`:""}
+        ${e.note?`<div style="color:var(--dimmer);font-size:10px">${e.note}</div>`:""}
+      </div>
+      <div class="feed-time">${fmtD(e.ts)}<br>${e.time||fmtT(e.ts)}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderFooterTargets() {
+  const bk = activeBecken();
+  document.getElementById("footer-targets").innerHTML =
+    `<span>pH <b>${bk.ph_lo}–${bk.ph_hi}</b></span><span>EC <b>${bk.ec_lo}–${bk.ec_hi}</b> µS</span><span>T° <b>${bk.tp_lo}–${bk.tp_hi}</b>°C</span><span style="color:var(--dimmer)">${bk.name} · ${bk.volume}L</span>`;
+}
+
+// ════════════════════════════════════════════
+// SVG CHARTS
+// ════════════════════════════════════════════
+function makeSVGChart(cid, data, key, color, yMin, yMax, refLo, refHi, h=140) {
+  const c = document.getElementById(cid); if(!c) return;
+  const W = c.offsetWidth||320, H=h;
+  const P={t:6,r:8,b:20,l:32};
+  const iW=W-P.l-P.r, iH=H-P.t-P.b;
+  const pts=data.filter(e=>e[key]!=null);
+  if(!pts.length){c.innerHTML='<div style="color:var(--dim);font-size:11px;padding:16px 0">Keine Daten</div>';return;}
+  const lo=Math.min(yMin,...pts.map(e=>e[key])), hi=Math.max(yMax,...pts.map(e=>e[key]));
+  const rng=hi-lo||1;
+  const xOf=i=>P.l+(i/(data.length-1||1))*iW;
+  const yOf=v=>P.t+(1-(v-lo)/rng)*iH;
+
+  let segs=[],cur=[];
+  data.forEach((e,i)=>{
+    if(e[key]!=null){cur.push(`${xOf(i).toFixed(1)},${yOf(e[key]).toFixed(1)}`)}
+    else{if(cur.length)segs.push(cur.join(" "));cur=[];}
+  });
+  if(cur.length)segs.push(cur.join(" "));
+
+  const step=Math.ceil(data.length/4);
+  let xLbls="";
+  data.forEach((e,i)=>{
+    if(i%step===0||i===data.length-1)
+      xLbls+=`<text x="${xOf(i).toFixed(1)}" y="${H-3}" font-size="8" fill="#333" text-anchor="middle" font-family="monospace">${e.label}</text>`;
+  });
+
+  let yLbls="",yGrid="";
+  for(let i=0;i<=3;i++){
+    const v=lo+(rng/3)*i; const y=yOf(v).toFixed(1);
+    yLbls+=`<text x="${P.l-3}" y="${parseFloat(y)+3}" font-size="8" fill="#333" text-anchor="end" font-family="monospace">${v.toFixed(1)}</text>`;
+    yGrid+=`<line x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}" stroke="#141714" stroke-width="1"/>`;
+  }
+
+  let refs="";
+  if(refLo!=null&&refLo>=lo&&refLo<=hi) refs+=`<line x1="${P.l}" y1="${yOf(refLo).toFixed(1)}" x2="${W-P.r}" y2="${yOf(refLo).toFixed(1)}" stroke="var(--red)" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>`;
+  if(refHi!=null&&refHi>=lo&&refHi<=hi) refs+=`<line x1="${P.l}" y1="${yOf(refHi).toFixed(1)}" x2="${W-P.r}" y2="${yOf(refHi).toFixed(1)}" stroke="var(--yellow)" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>`;
+
+  const lines=segs.map(p=>`<polyline points="${p}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`).join("");
+
+  const lastPt=[...data].reverse().find(e=>e[key]!=null);
+  const lastIdx=data.length-1-data.slice().reverse().findIndex(e=>e[key]!=null);
+  const dot=lastPt?`<circle cx="${xOf(lastIdx).toFixed(1)}" cy="${yOf(lastPt[key]).toFixed(1)}" r="4" fill="${color}"/>`:"";
+
+  c.innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${H}" style="height:${H}px">
+    ${yGrid}${refs}${lines}${dot}${xLbls}${yLbls}
+    <rect x="${P.l}" y="${P.t}" width="${iW}" height="${iH}" fill="transparent"
+      onmousemove="chartHover(event,'${cid}','${key}')" onmouseleave="hideTooltip()"
+      ontouchmove="chartTouch(event,'${cid}','${key}')" ontouchend="hideTooltip()"/>
+  </svg>`;
+  c._data=data; c._key=key;
+  c._meta={xOf,yOf,W,P};
+}
+
+const tt=document.getElementById("tooltip");
+function chartHover(evt,cid,key){
+  const c=document.getElementById(cid); if(!c._data)return;
+  const rect=evt.currentTarget.getBoundingClientRect();
+  const ratio=(evt.clientX-rect.left)/rect.width;
+  const d=c._data; const idx=Math.round(ratio*(d.length-1));
+  const e=d[Math.max(0,Math.min(idx,d.length-1))];
+  if(!e||e[key]==null)return;
+  const tw=130;
+  let tx=evt.clientX+12, ty=evt.clientY-35;
+  if(tx+tw>window.innerWidth)tx=evt.clientX-tw-12;
+  tt.innerHTML=`<span style="color:var(--green)">${e.label} ${e.time}</span><br><b style="color:#eee">${key}: ${e[key]}</b>`;
+  tt.style.cssText=`display:block;left:${tx}px;top:${ty}px`;
+}
+function chartTouch(evt,cid,key){evt.preventDefault();const t=evt.touches[0];chartHover({clientX:t.clientX,clientY:t.clientY,currentTarget:evt.currentTarget},cid,key);}
+function hideTooltip(){tt.style.display="none";}
+
+// ════════════════════════════════════════════
+// ENTRY FORM
+// ════════════════════════════════════════════
+let entryType="measure", phCorrType="up";
+
+function setEntryType(t) {
+  entryType=t;
+  ["measure","change","topoff","ph"].forEach(x=>{
+    const btn=document.getElementById(`tb-${x}`);
+    if(btn) btn.className="type-btn"+(t===x?` sel-${x==="topoff"?"topoff":x==="change"?"change":x==="ph"?"ph":"measure"}`:"");
+  });
+  document.getElementById("form-measure").style.display=t==="measure"?"block":"none";
+  document.getElementById("form-water").style.display=(t==="change"||t==="topoff")?"block":"none";
+  document.getElementById("form-ph").style.display=t==="ph"?"block":"none";
+  if(t==="change"){
+    document.getElementById("water-info-box").textContent="🔄 Altes Wasser ablassen und durch frisches ersetzen.";
+    document.getElementById("w-btn").className="btn btn-blue";
+    document.getElementById("w-btn").textContent="🔄 Wasserwechsel eintragen";
+  } else if(t==="topoff"){
+    document.getElementById("water-info-box").textContent="💧 Verdunstetes Wasser nachfüllen — kein Nährstoff.";
+    document.getElementById("w-btn").className="btn";
+    document.getElementById("w-btn").style.background="#5c9ee0";
+    document.getElementById("w-btn").textContent="💧 Nachfüllen eintragen";
+  }
+}
+
+function selectPhCorr(t) {
+  phCorrType=t;
+  document.getElementById("phc-up").className="type-btn"+(t==="up"?" sel-ph":"");
+  document.getElementById("phc-down").className="type-btn"+(t==="down"?" sel-ph":"");
+}
+
+function addEntry() {
+  const bid=S.activeBid;
+  if(!S.events[bid]) S.events[bid]=[];
+  const now=nowTs();
+
+  if(entryType==="measure") {
+    const ph=parseFloat(document.getElementById("f-ph").value);
+    const ec=parseFloat(document.getElementById("f-ec").value);
+    const temp=parseFloat(document.getElementById("f-tp").value);
+    if(isNaN(ph)&&isNaN(ec)&&isNaN(temp)) return;
+    S.events[bid].push({id:uid(),bid,kind:"measure",ts:now,label:fmtD(now),time:fmtT(now),
+      ph:isNaN(ph)?null:ph, ec:isNaN(ec)?null:ec, temp:isNaN(temp)?null:temp,
+      note:document.getElementById("f-note").value.trim()});
+    ["f-ph","f-ec","f-tp","f-note"].forEach(id=>{document.getElementById(id).value="";});
+  } else if(entryType==="change"||entryType==="topoff") {
+    const liters=parseFloat(document.getElementById("w-liters").value);
+    S.events[bid].push({id:uid(),bid,kind:entryType,ts:now,label:fmtD(now),time:fmtT(now),
+      liters:isNaN(liters)?null:liters,
+      note:document.getElementById("w-note").value.trim()});
+    ["w-liters","w-note"].forEach(id=>{document.getElementById(id).value="";});
+  } else if(entryType==="ph") {
+    const ml=parseFloat(document.getElementById("ph-ml").value);
+    const before=parseFloat(document.getElementById("ph-before").value);
+    const after=parseFloat(document.getElementById("ph-after").value);
+    S.events[bid].push({id:uid(),bid,kind:`ph_${phCorrType}`,ts:now,label:fmtD(now),time:fmtT(now),
+      ml:isNaN(ml)?null:ml, before:isNaN(before)?null:before, after:isNaN(after)?null:after,
+      note:document.getElementById("ph-note").value.trim()});
+    ["ph-ml","ph-before","ph-after","ph-note"].forEach(id=>{document.getElementById(id).value="";});
+  }
+
+  saveState();
+  renderAll();
+  showFlash();
+}
+
+// ════════════════════════════════════════════
+// NUTRIENTS
+// ════════════════════════════════════════════
+let selectedProduct = null;
+
+function renderProductChips() {
+  document.getElementById("product-chips").innerHTML = S.products.map(p=>
+    `<button class="product-chip${selectedProduct===p.id?" sel":""}" onclick="pickProduct('${p.id}')">${p.name}</button>`
+  ).join("") ;
+}
+
+function pickProduct(id) {
+  selectedProduct = selectedProduct===id?null:id;
+  const p = S.products.find(x=>x.id===id);
+  if(p&&selectedProduct) {
+    document.getElementById("n-product").value=p.name;
+    document.getElementById("n-cat").value=p.cat;
+    document.getElementById("n-unit").value=p.unit||"ml";
+  }
+  renderProductChips();
+}
+
+function saveProduct() {
+  const name=document.getElementById("n-product").value.trim();
+  if(!name) return;
+  const cat=document.getElementById("n-cat").value;
+  const unit=document.getElementById("n-unit").value;
+  const existing=S.products.find(p=>p.name.toLowerCase()===name.toLowerCase());
+  if(!existing) {
+    S.products.push({id:uid(),name,cat,unit});
+    saveState();
+    renderProductChips();
+    showFlash("Produkt gespeichert");
+  }
+}
+
+function addNutrient() {
+  const bid=S.activeBid;
+  if(!S.nutrients[bid]) S.nutrients[bid]=[];
+  const product=document.getElementById("n-product").value.trim();
+  const amount=parseFloat(document.getElementById("n-amount").value);
+  if(!product&&isNaN(amount)) return;
+  const now=nowTs();
+  S.nutrients[bid].push({id:uid(),bid,ts:now,label:fmtD(now),time:fmtT(now),
+    product:product||"Nährstoff",
+    cat:document.getElementById("n-cat").value,
+    amount:isNaN(amount)?null:amount,
+    unit:document.getElementById("n-unit").value,
+    note:document.getElementById("n-note").value.trim()});
+  ["n-product","n-amount","n-note"].forEach(id=>{document.getElementById(id).value="";});
+  selectedProduct=null;
+  saveState();
+  renderNutrients();
+  renderFeed();
+  renderAlerts();
+  showFlash("💊 Düngung gespeichert");
+}
+
+function renderNutrients() {
+  renderProductChips();
+  const nu=[...beckenNutrients()].reverse();
+  document.getElementById("nut-count").textContent=nu.length||"";
+  document.getElementById("nut-history").innerHTML = nu.length
+    ? nu.map(e=>`<div class="nut-item">
+        <span class="nut-badge">${e.cat||"—"}</span>
+        <span style="flex:1;color:var(--text)">${e.product||"—"}</span>
+        <span style="color:var(--yellow);font-family:monospace;font-weight:700">${e.amount??"-"} ${e.unit||"ml"}</span>
+        <span style="color:var(--dim);font-size:10px;margin-left:8px">${e.label}</span>
+        <button class="del-btn" onclick="deleteNutrient('${e.id}')">🗑</button>
+      </div>`).join("")
+    : '<div class="empty">Noch keine Düngungen</div>';
+}
+
+function deleteNutrient(id) {
+  if(!confirm("Eintrag löschen?")) return;
+  S.nutrients[S.activeBid]=(S.nutrients[S.activeBid]||[]).filter(e=>e.id!==id);
+  saveState(); renderNutrients();
+}
+
+// ════════════════════════════════════════════
+// DIARY
+// ════════════════════════════════════════════
+let selectedPhase="🌱 Pflanzung";
+
+function selectPhase(btn, phase) {
+  selectedPhase=phase;
+  document.querySelectorAll(".phase-chip").forEach(b=>b.classList.remove("sel"));
+  btn.classList.add("sel");
+}
+
+function addDiary() {
+  const bid=S.activeBid;
+  if(!S.diary[bid]) S.diary[bid]=[];
+  const text=document.getElementById("diary-text").value.trim();
+  if(!text) return;
+  const now=nowTs();
+  S.diary[bid].push({id:uid(),bid,ts:now,label:fmtD(now),time:fmtT(now),
+    phase:selectedPhase, text});
+  document.getElementById("diary-text").value="";
+  saveState(); renderDiary(); renderFeed();
+  showFlash("📖 Notiert");
+}
+
+function renderDiary() {
+  const diary=[...beckenDiary()].reverse();
+  document.getElementById("diary-count").textContent=diary.length||"";
+  document.getElementById("diary-history").innerHTML = diary.length
+    ? diary.map(e=>`<div class="diary-item">
+        <div class="diary-header">
+          <span class="diary-icon">${e.phase?.split(" ")[0]||"📝"}</span>
+          <span style="color:var(--teal);font-size:11px;font-weight:700">${e.phase||"Notiz"}</span>
+          <span class="diary-meta" style="margin-left:auto">${e.label} ${e.time}</span>
+          <button class="del-btn" onclick="deleteDiary('${e.id}')">🗑</button>
+        </div>
+        <div class="diary-text">${e.text}</div>
+      </div>`).join("")
+    : '<div class="empty">Noch keine Tagebucheinträge</div>';
+}
+
+function deleteDiary(id) {
+  if(!confirm("Eintrag löschen?")) return;
+  S.diary[S.activeBid]=(S.diary[S.activeBid]||[]).filter(e=>e.id!==id);
+  saveState(); renderDiary();
+}
+
+// ════════════════════════════════════════════
+// LOG
+// ════════════════════════════════════════════
+let delTarget=null;
+
+function renderLog() {
+  const bk=activeBecken();
+  const all=[
+    ...beckenEvents().map(e=>({...e,_src:"event"})),
+    ...beckenNutrients().map(e=>({...e,_src:"nutrient",kind:"nutrient"})),
+    ...beckenDiary().map(e=>({...e,_src:"diary",kind:"diary"})),
+  ].sort((a,b)=>b.ts-a.ts);
+
+  document.getElementById("log-count").textContent=all.length+" Einträge";
+
+  document.getElementById("log-body").innerHTML = all.map(e=>{
+    const isM=e.kind==="measure";
+    const isW=e.kind==="change"||e.kind==="topoff";
+    const isPh=e.kind==="ph_up"||e.kind==="ph_down";
+    const isN=e.kind==="nutrient";
+    const isDi=e.kind==="diary";
+
+    let typCell="", detailCell="";
+    if(isM) { typCell=`<span style="color:var(--dim);font-size:10px">📏</span>`;
+      detailCell=""; }
+    else if(isW) { const wk=WATER_KINDS[e.kind]||{};
+      typCell=`<span style="color:${wk.color};font-size:12px">${wk.icon}</span>`;
+      detailCell=e.liters?`<span style="color:${wk.color};font-family:monospace">${e.liters}L</span>`:""; }
+    else if(isPh) { const wk=WATER_KINDS[e.kind]||{};
+      typCell=`<span style="color:var(--purple);font-size:12px">${wk.icon}</span>`;
+      detailCell=`<span style="color:var(--purple);font-size:10px">${e.ml||"?"}ml${e.before?` ${e.before}→${e.after}`:""}</span>`; }
+    else if(isN) { typCell=`<span style="color:var(--yellow);font-size:12px">💊</span>`;
+      detailCell=`<span style="color:var(--yellow);font-size:10px">${e.product} ${e.amount||""}${e.unit}</span>`; }
+    else if(isDi) { typCell=`<span style="font-size:12px">${e.phase?.split(" ")[0]||"📝"}</span>`;
+      detailCell=`<span style="color:var(--teal);font-size:10px">${e.text?.slice(0,30)||""}…</span>`; }
+
+    const canDel=!e.imported;
+    const isDel=delTarget&&delTarget===e.id;
+    const delCell=!canDel?"":isDel
+      ?`<button class="del-y" onclick="confirmDel('${e.id}','${e._src}')">✓</button><button class="del-n" onclick="cancelDel()">✕</button>`
+      :`<button class="del-btn" onclick="startDel('${e.id}')">🗑</button>`;
+
+    return `<tr>
+      <td class="muted-cell">${fmtD(e.ts)}<br><span style="color:var(--dimmer);font-size:10px">${e.time||fmtT(e.ts)}</span></td>
+      <td>${typCell}</td>
+      <td class="val-cell" style="color:${isM?vc(e.ph,v=>phOk(v,bk)):"var(--dimmer)"}">${isM?(e.ph??"-"):"-"}</td>
+      <td class="val-cell" style="color:${isM?vc(e.ec,v=>ecOk(v,bk)):"var(--dimmer)"}">${isM?(e.ec??"-"):"-"}</td>
+      <td class="val-cell" style="color:${isM?vc(e.temp,v=>tpOk(v,bk)):"var(--dimmer)"}">${isM?(e.temp??"-"):"-"}</td>
+      <td>${detailCell}</td>
+      <td class="muted-cell" style="max-width:80px;font-size:10px">${e.note||""}</td>
+      <td>${delCell}</td>
+    </tr>`;
+  }).join("");
+}
+
+function startDel(id) { delTarget=id; renderLog(); }
+function cancelDel()  { delTarget=null; renderLog(); }
+function confirmDel(id,src) {
+  const bid=S.activeBid;
+  if(src==="event")    S.events[bid]=(S.events[bid]||[]).filter(e=>e.id!==id);
+  if(src==="nutrient") S.nutrients[bid]=(S.nutrients[bid]||[]).filter(e=>e.id!==id);
+  if(src==="diary")    S.diary[bid]=(S.diary[bid]||[]).filter(e=>e.id!==id);
+  delTarget=null; saveState(); renderAll();
+}
+
+// ════════════════════════════════════════════
+// SETTINGS
+// ════════════════════════════════════════════
+function openSettings() {
+  const bk=activeBecken();
+  document.getElementById("settings-becken-name").textContent=bk.name;
+  document.getElementById("s-name").value=bk.name;
+  document.getElementById("s-vol").value=bk.volume;
+  document.getElementById("s-ph-lo").value=bk.ph_lo;
+  document.getElementById("s-ph-hi").value=bk.ph_hi;
+  document.getElementById("s-ec-lo").value=bk.ec_lo;
+  document.getElementById("s-ec-hi").value=bk.ec_hi;
+  document.getElementById("s-tp-lo").value=bk.tp_lo;
+  document.getElementById("s-tp-hi").value=bk.tp_hi;
+  document.getElementById("s-remind-meas").value=bk.remind_meas||24;
+  document.getElementById("s-remind-change").value=bk.remind_change||7;
+  document.getElementById("settings-modal").classList.add("open");
+}
+function closeSettings(e) { if(e.target===document.getElementById("settings-modal")) closeSettingsBtn(); }
+function closeSettingsBtn() { document.getElementById("settings-modal").classList.remove("open"); }
+
+function saveSettings() {
+  const bk=activeBecken();
+  const getF=id=>parseFloat(document.getElementById(id).value);
+  bk.name=document.getElementById("s-name").value.trim()||bk.name;
+  bk.volume=getF("s-vol")||bk.volume;
+  bk.ph_lo=getF("s-ph-lo")||bk.ph_lo; bk.ph_hi=getF("s-ph-hi")||bk.ph_hi;
+  bk.ec_lo=getF("s-ec-lo")||bk.ec_lo; bk.ec_hi=getF("s-ec-hi")||bk.ec_hi;
+  bk.tp_lo=getF("s-tp-lo")||bk.tp_lo; bk.tp_hi=getF("s-tp-hi")||bk.tp_hi;
+  bk.remind_meas=getF("s-remind-meas")||24;
+  bk.remind_change=getF("s-remind-change")||7;
+  saveState(); closeSettingsBtn(); renderAll(); showFlash("Einstellungen gespeichert");
+}
+
+function addBecken() {
+  const name=prompt("Name für neues Becken:");
+  if(!name) return;
+  const id="b"+Date.now();
+  S.beckens.push({...DEFAULT_BECKEN,id,name,volume:20});
+  S.activeBid=id;
+  saveState(); closeSettingsBtn(); renderAll(); showFlash("Becken erstellt");
+}
+
+function deleteBecken() {
+  if(S.beckens.length<=1){alert("Mindestens ein Becken muss vorhanden sein.");return;}
+  if(!confirm(`Becken "${activeBecken().name}" und alle Daten löschen?`)) return;
+  const bid=S.activeBid;
+  S.beckens=S.beckens.filter(b=>b.id!==bid);
+  delete S.events[bid]; delete S.nutrients[bid]; delete S.diary[bid];
+  S.activeBid=S.beckens[0].id;
+  saveState(); closeSettingsBtn(); renderAll(); showFlash("Becken gelöscht");
+}
+
+// ════════════════════════════════════════════
+// EXPORT / IMPORT
+// ════════════════════════════════════════════
+function exportCSV() {
+  const bk=activeBecken();
+  const all=[
+    ...beckenEvents().map(e=>({...e,_src:"event"})),
+    ...beckenNutrients().map(e=>({...e,_src:"nutrient",kind:"nutrient"})),
+  ].sort((a,b)=>a.ts-b.ts);
+
+  const rows=["Datum;Zeit;Typ;Temp C;pH;EC uS;Detail;Notiz"];
+  all.forEach(e=>{
+    const isM=e.kind==="measure";
+    rows.push([
+      fmtD(e.ts),e.time||fmtT(e.ts),
+      isM?"Messung":e.kind==="nutrient"?`${e.product} ${e.amount}${e.unit}`:e.kind,
+      isM?(e.temp??""):"", isM?(e.ph??""):"", isM?(e.ec??""):"",
+      e.kind.startsWith("ph_")?`${e.ml||""}ml pH:${e.before||""}→${e.after||""}`:e.liters?e.liters+"L":"",
+      e.note
+    ].join(";"));
+  });
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([rows.join("\n")],{type:"text/csv;charset=utf-8;"}));
+  a.download=`hydrolog_${bk.name.replace(/\s/g,"_")}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+function exportJSON() {
+  const a=document.createElement("a");
+  const data={...S,exported:new Date().toISOString()};
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+  a.download=`hydrolog_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importJSON(evt) {
+  const file=evt.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try {
+      const data=JSON.parse(e.target.result);
+      if(!data.beckens||!data.events) {alert("Ungültige Backup-Datei");return;}
+      if(!confirm("Alle aktuellen Daten werden überschrieben. Fortfahren?")) return;
+      S={...data}; saveState(); renderAll(); showFlash("Backup eingespielt");
+    } catch(_) {alert("Fehler beim Einlesen");}
+  };
+  reader.readAsText(file);
+}
+
+// ════════════════════════════════════════════
+// NAV
+// ════════════════════════════════════════════
+function switchView(name) {
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById(`view-${name}`).classList.add("active");
+  const labels={dashboard:"Status",add:"Eintrag",nutrients:"Nährstoff",diary:"Tagebuch",log:"Log"};
+  document.querySelectorAll(".nav-btn").forEach(b=>{
+    if(b.textContent.includes(labels[name]))b.classList.add("active");
+  });
+  if(name==="dashboard")renderDashboard();
+  if(name==="nutrients")renderNutrients();
+  if(name==="diary")renderDiary();
+  if(name==="log")renderLog();
+}
+
+// ════════════════════════════════════════════
+// FULL RENDER
+// ════════════════════════════════════════════
+function renderAll() {
+  renderBeckenBar();
+  renderAlerts();
+  renderDashboard();
+  renderNutrients();
+  renderDiary();
+  renderLog();
+}
+
+// ════════════════════════════════════════════
+// PWA
+// ════════════════════════════════════════════
+function setupPWA() {
+  const manifest={name:"HydroLog",short_name:"HydroLog",start_url:".",display:"standalone",
+    background_color:"#0d0f0e",theme_color:"#0d0f0e",orientation:"portrait",
+    icons:[{src:"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230d0f0e' rx='20'/><text y='.9em' font-size='75' x='12'>🌿</text></svg>`),sizes:"192x192",type:"image/svg+xml"}]};
+  const link=document.createElement("link");
+  link.rel="manifest";
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:"application/json"}));
+  document.head.appendChild(link);
+
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.navigator.standalone;
+  if(isIOS) document.getElementById("install-banner").style.display="block";
+}
+
+// ════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════
+window.addEventListener("DOMContentLoaded",()=>{
+  loadState();
+  setupPWA();
+  setEntryType("measure");
+  selectPhCorr("up");
+  renderAll();
+});
+
+let resizeTimer;
+window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(renderDashboard,200);});
+</script>
+</body>
+</html>
